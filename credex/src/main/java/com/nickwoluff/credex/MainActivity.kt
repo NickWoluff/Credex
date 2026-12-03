@@ -3268,14 +3268,14 @@ open class MainActivity : ComponentActivity() {
             SettingsCard {
                 SettingsActionRow(
                     icon = { Icon(Icons.Filled.Source, null) },
-                    title = "Orynnx 原版仓库",
+                    title = "Orynnx-原始上游仓库",
                     subtitle = "github.com/Orynnx/Credex",
                     onClick = { openExternalUrl("https://github.com/Orynnx/Credex") },
                 )
                 SettingsDivider()
                 SettingsActionRow(
                     icon = { Icon(Icons.Filled.ForkRight, null) },
-                    title = "尼克狼 Fork 仓库",
+                    title = "尼克狼-维护&发版仓库",
                     subtitle = "github.com/NickWoluff/Credex",
                     onClick = { openExternalUrl("https://github.com/NickWoluff/Credex") },
                 )
