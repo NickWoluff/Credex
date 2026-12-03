@@ -509,12 +509,12 @@ open class MainActivity : ComponentActivity() {
     private var showCodexQuota by mutableStateOf(true)
     private var showHealthStatus by mutableStateOf(true)
     private var showProviderIcons by mutableStateOf(true)
-    private var uiStyle by mutableStateOf(UiStyle.MATERIAL)
+    private var uiStyle by mutableStateOf(DashboardPreferences.defaultUiStyle)
     private var materialDynamicColor by mutableStateOf(true)
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     private var materialAccent by mutableStateOf(MaterialAccent.BLUE)
     private var materialPaletteStyle by mutableStateOf(MaterialPaletteStyle.TONAL_SPOT)
-    private var miuixMaterialStyle by mutableStateOf(MiuixMaterialStyle.SOFT_GLASS)
+    private var miuixMaterialStyle by mutableStateOf(DashboardPreferences.defaultMiuixMaterialStyle)
     private var miuixBlur by mutableStateOf(true)
     private var predictiveBackGesture by mutableStateOf(true)
     private var widgetPrimaryId by mutableStateOf(WidgetSelectionPreferences.CODEX_ID)
@@ -3295,6 +3295,8 @@ open class MainActivity : ComponentActivity() {
                 SettingsDivider()
                 SettingsActionRow(icon = null, title = "Material 3", subtitle = "Google Inc. | Apache-2.0", onClick = { openExternalUrl("https://m3.material.io/") })
                 SettingsDivider()
+                SettingsActionRow(icon = null, title = "MaterialKolor", subtitle = "Jordon de Hoog | MIT", onClick = { openExternalUrl("https://github.com/jordond/materialkolor") })
+                SettingsDivider()
                 SettingsActionRow(icon = null, title = "Miuix", subtitle = "compose-miuix-ui | Apache-2.0", onClick = { openExternalUrl("https://github.com/compose-miuix-ui/miuix") })
                 SettingsDivider()
                 SettingsActionRow(icon = null, title = "Reorderable", subtitle = "Calvin-LL | Apache-2.0", onClick = { openExternalUrl("https://github.com/Calvin-LL/Reorderable") })
@@ -3454,11 +3456,6 @@ open class MainActivity : ComponentActivity() {
                     DropdownSelectionPreference(
                         title = "材质风格",
                         summary = miuixMaterialStyleLabel(miuixMaterialStyle),
-                        subtitle = if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
-                            "使用 HyperOS 4 柔光玻璃材质与组件动画"
-                        } else {
-                            "沿用轻透磨砂组件与模糊效果"
-                        },
                         items = MiuixMaterialStyle.entries.map(::miuixMaterialStyleLabel),
                         selectedIndex = miuixMaterialStyle.ordinal,
                         onSelected = { index ->

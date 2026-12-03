@@ -162,6 +162,9 @@ object DashboardPreferences {
     private const val MIUIX_BLUR = "miuix_blur"
     private const val PREDICTIVE_BACK_GESTURE = "predictive_back_gesture"
 
+    val defaultUiStyle: UiStyle = UiStyle.MIUIX
+    val defaultMiuixMaterialStyle: MiuixMaterialStyle = MiuixMaterialStyle.SOFT_GLASS
+
     fun showCodex(context: Context) = prefs(context).getBoolean(SHOW_CODEX, true)
     fun setShowCodex(context: Context, value: Boolean) = prefs(context).edit { putBoolean(SHOW_CODEX, value) }
     fun showHealth(context: Context) = prefs(context).getBoolean(SHOW_HEALTH, true)
@@ -170,8 +173,8 @@ object DashboardPreferences {
     fun setShowProviderIcons(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(SHOW_PROVIDER_ICONS, value) }
     fun uiStyle(context: Context): UiStyle = runCatching {
-        UiStyle.valueOf(prefs(context).getString(UI_STYLE, UiStyle.MATERIAL.name).orEmpty())
-    }.getOrDefault(UiStyle.MATERIAL)
+        UiStyle.valueOf(prefs(context).getString(UI_STYLE, defaultUiStyle.name).orEmpty())
+    }.getOrDefault(defaultUiStyle)
     fun setUiStyle(context: Context, value: UiStyle) = prefs(context).edit { putString(UI_STYLE, value.name) }
     fun materialDynamicColor(context: Context) = prefs(context).getBoolean(MATERIAL_DYNAMIC_COLOR, true)
     fun setMaterialDynamicColor(context: Context, value: Boolean) = prefs(context).edit { putBoolean(MATERIAL_DYNAMIC_COLOR, value) }
@@ -184,7 +187,7 @@ object DashboardPreferences {
     fun setMaterialPaletteStyle(context: Context, value: MaterialPaletteStyle) =
         prefs(context).edit { putString(MATERIAL_PALETTE_STYLE, value.name) }
     fun miuixMaterialStyle(context: Context): MiuixMaterialStyle =
-        enumPreference(context, MIUIX_MATERIAL_STYLE, MiuixMaterialStyle.SOFT_GLASS)
+        enumPreference(context, MIUIX_MATERIAL_STYLE, defaultMiuixMaterialStyle)
     fun setMiuixMaterialStyle(context: Context, value: MiuixMaterialStyle) =
         prefs(context).edit { putString(MIUIX_MATERIAL_STYLE, value.name) }
     fun miuixBlur(context: Context) = prefs(context).getBoolean(MIUIX_BLUR, true)

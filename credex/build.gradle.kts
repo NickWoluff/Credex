@@ -62,7 +62,7 @@ dependencies {
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.glass)
-    implementation(libs.material.components)
+    implementation(libs.material.color.utilities)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.core.ktx)
     implementation(files("libs/reorderable-android-3.1.0.aar"))

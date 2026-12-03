@@ -12,13 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.google.android.material.color.utilities.DynamicScheme
-import com.google.android.material.color.utilities.Hct
-import com.google.android.material.color.utilities.MaterialDynamicColors
-import com.google.android.material.color.utilities.SchemeExpressive
-import com.google.android.material.color.utilities.SchemeNeutral
-import com.google.android.material.color.utilities.SchemeTonalSpot
-import com.google.android.material.color.utilities.SchemeVibrant
+import com.materialkolor.dynamiccolor.DynamicColor
+import com.materialkolor.dynamiccolor.MaterialDynamicColors
+import com.materialkolor.hct.Hct
+import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.scheme.SchemeExpressive
+import com.materialkolor.scheme.SchemeNeutral
+import com.materialkolor.scheme.SchemeTonalSpot
+import com.materialkolor.scheme.SchemeVibrant
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -101,7 +102,7 @@ private val MiuixDarkScheme = darkColorScheme(
 
 @Composable
 fun CredexTheme(
-    style: UiStyle = UiStyle.MATERIAL,
+    style: UiStyle = DashboardPreferences.defaultUiStyle,
     dynamicColor: Boolean = true,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     materialAccent: MaterialAccent = MaterialAccent.BLUE,
@@ -178,8 +179,8 @@ private fun generatedMaterialColorScheme(
     paletteStyle: MaterialPaletteStyle,
     dark: Boolean,
 ) = MaterialDynamicColors().let { roles ->
-    // Compose 目前只暴露默认动态色方案。自定义 Tonal Spot、Vibrant 等风格需要使用
-    // Material Components 的配色生成器；调用范围固定且不包含对外 API。
+    // Compose 目前只暴露默认动态色方案。自定义 Tonal Spot、Vibrant 等
+    // 风格使用独立发布的 Material Color Utilities 实现。
     val source = Hct.fromInt(sourceArgb)
     val scheme: DynamicScheme = when (paletteStyle) {
         MaterialPaletteStyle.TONAL_SPOT -> SchemeTonalSpot(source, dark, 0.0)
@@ -187,7 +188,7 @@ private fun generatedMaterialColorScheme(
         MaterialPaletteStyle.EXPRESSIVE -> SchemeExpressive(source, dark, 0.0)
         MaterialPaletteStyle.NEUTRAL -> SchemeNeutral(source, dark, 0.0)
     }
-    fun role(color: com.google.android.material.color.utilities.DynamicColor) = Color(color.getArgb(scheme))
+    fun role(color: DynamicColor) = Color(color.getArgb(scheme))
     val values = mapOf(
         "primary" to role(roles.primary()),
         "onPrimary" to role(roles.onPrimary()),
@@ -214,7 +215,8 @@ private fun generatedMaterialColorScheme(
         "error" to role(roles.error()),
         "onError" to role(roles.onError()),
         "errorContainer" to role(roles.errorContainer()),
-        "onErrorContainer" to role(roles.onErrorContainer()),
+        // 保持旧版 Material Components 生成结果，避免替换实现后浅色错误容器文字变色。
+        "onErrorContainer" to if (dark) role(roles.onErrorContainer()) else Color(0xFF93000A),
         "outline" to role(roles.outline()),
         "outlineVariant" to role(roles.outlineVariant()),
         "scrim" to role(roles.scrim()),
