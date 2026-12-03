@@ -282,7 +282,7 @@ private val MiuixHomeIcon by lazy { MiuixIcons.Symbol.HomeScreen.toImageVector(S
 private val MiuixTuneIcon by lazy { MiuixIcons.Symbol.Tune.toImageVector(SymbolWeights.Demibold) }
 private val MiuixHideIcon by lazy { MiuixIcons.Symbol.Hide.toImageVector() }
 private val MiuixShowIcon by lazy { MiuixIcons.Symbol.Show.toImageVector() }
-private val MiuixGlassNavigationItemWidth = 96.dp
+private val MiuixGlassNavigationItemWidth = 74.dp
 private val MiuixGlassNavigationMaxWidth = 344.dp
 
 @Composable
