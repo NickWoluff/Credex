@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-val credexVersionName = "1.1.10"
+val credexVersionName = "1.2.0"
 
 plugins {
     alias(libs.plugins.android.application)
@@ -13,12 +13,13 @@ layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("Credex-app"))
 android {
     namespace = "com.nickwoluff.credex"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.nickwoluff.credex"
         minSdk = 29
         targetSdk = 37
-        versionCode = 23
+        versionCode = 24
         versionName = credexVersionName
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -58,8 +59,9 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
     implementation(libs.material.components)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.core.ktx)

@@ -1,9 +1,9 @@
 [versions]
-agp = "9.5.1"
-kotlin = "2.3.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 ksp = "2.3.6"
-compose-bom = "2026.05.00"
-miuix = "0.9.4-rc01"
+compose-bom = "2026.12.00"
+miuix = "0.9.5-rc04"
 material-components = "1.14.0"
 material3 = "1.5.0-alpha26"
 activity-compose = "1.13.0"
@@ -26,8 +26,9 @@ androidx-compose-material-icons-extended = { group = "androidx.compose.material"
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference", version.ref = "miuix" }
-miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.ref = "miuix" }
+miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol", version.ref = "miuix" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur", version.ref = "miuix" }
+miuix-glass = { group = "top.yukonga.miuix.kmp", name = "miuix-glass", version.ref = "miuix" }
 material-components = { group = "com.google.android.material", name = "material", version.ref = "material-components" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

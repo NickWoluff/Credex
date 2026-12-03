@@ -133,8 +133,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.Icon
@@ -166,9 +166,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -236,25 +236,58 @@ import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.window.WindowDialog as MiuixWindowDialog
 import top.yukonga.miuix.kmp.window.WindowBottomSheet as MiuixWindowBottomSheet
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.preference.ArrowPreference as MiuixArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference as MiuixOverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference as MiuixSwitchPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Show
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.io.File
 import java.net.URL
+
+private val LocalMiuixGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+private val LocalMiuixScaffoldTopPadding = staticCompositionLocalOf { 0.dp }
+private val MiuixBackIcon by lazy { MiuixIcons.Symbol.Back.toImageVector() }
+private val MiuixAddIcon by lazy { MiuixIcons.Symbol.Add.toImageVector() }
+private val MiuixSettingsIcon by lazy { MiuixIcons.Symbol.Settings.toImageVector() }
+private val MiuixRefreshIcon by lazy { MiuixIcons.Symbol.Refresh.toImageVector() }
+private val MiuixHomeIcon by lazy { MiuixIcons.Symbol.HomeScreen.toImageVector(SymbolWeights.Demibold) }
+private val MiuixTuneIcon by lazy { MiuixIcons.Symbol.Tune.toImageVector(SymbolWeights.Demibold) }
+private val MiuixHideIcon by lazy { MiuixIcons.Symbol.Hide.toImageVector() }
+private val MiuixShowIcon by lazy { MiuixIcons.Symbol.Show.toImageVector() }
+private val MiuixGlassNavigationItemWidth = 96.dp
+private val MiuixGlassNavigationMaxWidth = 344.dp
+
+@Composable
+private fun Modifier.miuixScaffoldTopPadding(): Modifier =
+    padding(top = LocalMiuixScaffoldTopPadding.current)
 
 private enum class AppTab { HOME, CONFIGURATION }
 
@@ -481,6 +514,7 @@ open class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     private var materialAccent by mutableStateOf(MaterialAccent.BLUE)
     private var materialPaletteStyle by mutableStateOf(MaterialPaletteStyle.TONAL_SPOT)
+    private var miuixMaterialStyle by mutableStateOf(MiuixMaterialStyle.SOFT_GLASS)
     private var miuixBlur by mutableStateOf(true)
     private var predictiveBackGesture by mutableStateOf(true)
     private var widgetPrimaryId by mutableStateOf(WidgetSelectionPreferences.CODEX_ID)
@@ -665,12 +699,7 @@ open class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppShell()
                 }
-                if (showSignOutConfirm) SignOutDialog()
-                if (showNotificationEducation) NotificationEducationDialog()
-                if (showBalanceEditor) BalanceServiceEditorDialog()
-                if (deletingBalanceServiceId != null) DeleteBalanceServiceDialog()
-                if (showAddServices) AddServicesDialog()
-                availableUpdate?.let { UpdateDialog(it) }
+                if (uiStyle != UiStyle.MIUIX) AppOverlays()
             }
         }
         if (activityPage == ActivityPage.ROOT && autoUpdateCheck && !updateCheckStarted) {
@@ -800,19 +829,18 @@ open class MainActivity : ComponentActivity() {
             initialPage = selectedTab.ordinal,
             pageCount = { AppTab.entries.size },
         )
-        val coroutineScope = rememberCoroutineScope()
         if (activityPage == ActivityPage.ROOT) {
             LaunchedEffect(pagerState.currentPage) {
                 selectedTab = AppTab.entries[pagerState.currentPage]
             }
             LaunchedEffect(selectedTab) {
-                if (!pagerState.isScrollInProgress && pagerState.currentPage != selectedTab.ordinal) {
-                    pagerState.scrollToPage(selectedTab.ordinal)
+                if (pagerState.currentPage != selectedTab.ordinal) {
+                    pagerState.animateScrollToPage(selectedTab.ordinal)
                 }
             }
         }
         val selectTab: (AppTab) -> Unit = { tab ->
-            coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) }
+            selectedTab = tab
         }
         val detailBrand = selectedConfigBrand
         val isThemeSettings = showThemeSettings
@@ -922,13 +950,13 @@ open class MainActivity : ComponentActivity() {
                         tonalElevation = 0.dp,
                     ) {
                         NavigationBarItem(
-                            selected = pagerState.currentPage == AppTab.HOME.ordinal,
+                            selected = selectedTab == AppTab.HOME,
                             onClick = { selectTab(AppTab.HOME) },
                             icon = { Icon(Icons.Filled.Home, contentDescription = "视图") },
                             label = { Text("视图") },
                         )
                         NavigationBarItem(
-                            selected = pagerState.currentPage == AppTab.CONFIGURATION.ordinal,
+                            selected = selectedTab == AppTab.CONFIGURATION,
                             onClick = { selectTab(AppTab.CONFIGURATION) },
                             icon = { Icon(Icons.Filled.Tune, contentDescription = "配置") },
                             label = { Text("配置") },
@@ -1002,7 +1030,8 @@ open class MainActivity : ComponentActivity() {
         val scrollBehavior = MiuixScrollBehavior(
             state = key(pageKey) { rememberMiuixTopAppBarState() },
         )
-        val backdrop = rememberMiuixBlurBackdrop()
+        val isSoftGlass = miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS
+        val backdrop = rememberMiuixBlurBackdrop(MiuixTheme.colorScheme.surface)
         val blurAvailable = miuixBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         val isSecondaryPage = isSettings || isThemeSettings || isWidgetSettings || isWidgetUiSettings || isRearDisplaySettings || isVersion ||
             isAbout || isReferences || isHelp || isDisclaimer || isDetail
@@ -1011,97 +1040,150 @@ open class MainActivity : ComponentActivity() {
         MiuixScaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .miuixBackdropBlur(
-                        backdrop = backdrop,
-                        shape = RectangleShape,
-                        blurRadius = 36f,
-                        enabled = miuixBlur,
-                    ),
-                ) {
-                    MiuixTopAppBar(
+                val title = when {
+                    isThemeSettings -> "主题设置"
+                    isWidgetSettings -> "小部件配置"
+                    isWidgetUiSettings -> "自定义小部件卡片"
+                    isRearDisplaySettings -> "背屏配置"
+                    isVersion -> "版本更新"
+                    isSettings -> "设置"
+                    isAbout -> "关于"
+                    isProjects -> "项目地址"
+                    isReferences -> "引用"
+                    isHelp -> "帮助"
+                    isDisclaimer -> "声明"
+                    isDetail -> detailBrand.orEmpty()
+                    selectedTab == AppTab.HOME -> "视图"
+                    else -> "配置"
+                }
+                if (isSoftGlass) {
+                    GlassTopAppBar(
                         modifier = Modifier.fillMaxWidth(),
                         defaultWindowInsetsPadding = false,
-                        color = barColor,
-                        title = when {
-                            isThemeSettings -> "主题设置"
-                            isWidgetSettings -> "小部件配置"
-                            isWidgetUiSettings -> "自定义小部件卡片"
-                            isRearDisplaySettings -> "背屏配置"
-                            isVersion -> "版本更新"
-                            isSettings -> "设置"
-                            isAbout -> "关于"
-                            isProjects -> "项目地址"
-                            isReferences -> "引用"
-                            isHelp -> "帮助"
-                            isDisclaimer -> "声明"
-                            isDetail -> detailBrand.orEmpty()
-                            selectedTab == AppTab.HOME -> "视图"
-                            else -> "配置"
-                        },
-                        largeTitle = when {
-                            isThemeSettings -> "主题设置"
-                            isWidgetSettings -> "小部件配置"
-                            isWidgetUiSettings -> "自定义小部件卡片"
-                            isRearDisplaySettings -> "背屏配置"
-                            isVersion -> "版本更新"
-                            isSettings -> "设置"
-                            isProjects -> "项目地址"
-                            isAbout -> "关于"
-                            isReferences -> "引用"
-                            isHelp -> "帮助"
-                            isDisclaimer -> "声明"
-                            isDetail -> detailBrand.orEmpty()
-                            selectedTab == AppTab.HOME -> "视图"
-                            else -> "配置"
-                        },
+                        title = title,
+                        largeTitle = title,
+                        progressiveBlur = true,
+                        backdrop = backdrop,
                         scrollBehavior = scrollBehavior,
                         navigationIcon = {
                             if (isSecondaryPage) {
-                                MiuixIconButton(onClick = { finish() }) {
-                                    Icon(MiuixIcons.Regular.Back, contentDescription = "返回")
+                                AppMiuixIconButton(onClick = { finish() }) {
+                                    Icon(MiuixBackIcon, contentDescription = "返回")
                                 }
                             } else if (selectedTab == AppTab.HOME) {
-                                MiuixIconButton(onClick = ::refresh, enabled = !refreshing) {
+                                AppMiuixIconButton(onClick = ::refresh, enabled = !refreshing) {
                                     RefreshIcon(miuix = true)
                                 }
                             }
                         },
                         actions = {
                             if (!isSecondaryPage) {
-                                MiuixIconButton(onClick = { showAddServices = true }) { Icon(MiuixIcons.Regular.Add, "添加服务") }
-                                MiuixIconButton(onClick = { openActivityPage(ActivityPage.SETTINGS) }) { Icon(MiuixIcons.Regular.Settings, "设置") }
+                                AppMiuixIconButton(onClick = { showAddServices = true }) {
+                                    Icon(MiuixAddIcon, "添加服务")
+                                }
+                                // GlassTopAppBar 的 actions 是无间隔 Row，官方 Glass 示例使用 8dp 相邻按钮间距。
+                                Spacer(Modifier.width(8.dp))
+                                AppMiuixIconButton(onClick = { openActivityPage(ActivityPage.SETTINGS) }) {
+                                    Icon(MiuixSettingsIcon, "设置")
+                                }
                             }
                         },
                     )
+                } else {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .miuixBackdropBlur(
+                                backdrop = backdrop,
+                                shape = RectangleShape,
+                                blurRadius = 36f,
+                                enabled = miuixBlur,
+                            ),
+                    ) {
+                        MiuixTopAppBar(
+                            modifier = Modifier.fillMaxWidth(),
+                            defaultWindowInsetsPadding = false,
+                            color = barColor,
+                            title = title,
+                            largeTitle = title,
+                            scrollBehavior = scrollBehavior,
+                            navigationIcon = {
+                                if (isSecondaryPage) {
+                                    AppMiuixIconButton(onClick = { finish() }) {
+                                        Icon(MiuixBackIcon, contentDescription = "返回")
+                                    }
+                                } else if (selectedTab == AppTab.HOME) {
+                                    AppMiuixIconButton(onClick = ::refresh, enabled = !refreshing) {
+                                        RefreshIcon(miuix = true)
+                                    }
+                                }
+                            },
+                            actions = {
+                                if (!isSecondaryPage) {
+                                    AppMiuixIconButton(onClick = { showAddServices = true }) {
+                                        Icon(MiuixAddIcon, "添加服务")
+                                    }
+                                    AppMiuixIconButton(onClick = { openActivityPage(ActivityPage.SETTINGS) }) {
+                                        Icon(MiuixSettingsIcon, "设置")
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
             },
             bottomBar = {
                 if (!isSecondaryPage) {
-                    MiuixFloatingNavigationBar(
-                        modifier = Modifier.miuixBackdropBlur(
-                            backdrop = backdrop,
-                            shape = RoundedCornerShape(28.dp),
-                            blurRadius = 24f,
-                            enabled = miuixBlur,
-                        ),
-                        color = barColor,
-                        showDivider = false,
-                    ) {
-                        MiuixFloatingNavigationBarItem(
-                            selected = pagerState.currentPage == AppTab.HOME.ordinal,
-                            onClick = { selectTab(AppTab.HOME) },
-                            icon = MiuixIcons.Demibold.Home,
-                            label = "视图",
-                        )
-                        MiuixFloatingNavigationBarItem(
-                            selected = pagerState.currentPage == AppTab.CONFIGURATION.ordinal,
-                            onClick = { selectTab(AppTab.CONFIGURATION) },
-                            icon = MiuixIcons.Demibold.Tune,
-                            label = "配置",
-                        )
+                    if (isSoftGlass) {
+                        val items = remember {
+                            listOf(
+                                GlassNavigationItem(icon = MiuixHomeIcon, label = "视图"),
+                                GlassNavigationItem(icon = MiuixTuneIcon, label = "配置"),
+                            )
+                        }
+                        // OS4 按固定目的地的宽度分配槽位，胶囊总宽随项数增长，并以官方示例的 344dp 封顶。
+                        val navigationBarWidth = remember(items.size) {
+                            (
+                                GlassNavigationBarDefaults.ContentPaddingHorizontal * 2 +
+                                    MiuixGlassNavigationItemWidth * items.size
+                                ).coerceAtMost(MiuixGlassNavigationMaxWidth)
+                        }
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GlassNavigationBar(
+                                items = items,
+                                selectedIndex = selectedTab.ordinal,
+                                onSelect = { selectTab(AppTab.entries[it]) },
+                                backdrop = backdrop,
+                                modifier = Modifier.width(navigationBarWidth),
+                            )
+                        }
+                    } else {
+                        MiuixFloatingNavigationBar(
+                            modifier = Modifier.miuixBackdropBlur(
+                                backdrop = backdrop,
+                                shape = RoundedCornerShape(28.dp),
+                                blurRadius = 24f,
+                                enabled = miuixBlur,
+                            ),
+                            color = barColor,
+                            showDivider = false,
+                        ) {
+                            MiuixFloatingNavigationBarItem(
+                                selected = selectedTab == AppTab.HOME,
+                                onClick = { selectTab(AppTab.HOME) },
+                                icon = MiuixHomeIcon,
+                                label = "视图",
+                            )
+                            MiuixFloatingNavigationBarItem(
+                                selected = selectedTab == AppTab.CONFIGURATION,
+                                onClick = { selectTab(AppTab.CONFIGURATION) },
+                                icon = MiuixTuneIcon,
+                                label = "配置",
+                            )
+                        }
                     }
                 }
             },
@@ -1113,38 +1195,60 @@ open class MainActivity : ComponentActivity() {
                 end = padding.calculateEndPadding(layoutDirection),
                 bottom = 0.dp,
             )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .miuixBackdropCapture(backdrop)
-                    .background(MiuixTheme.colorScheme.surface),
+            val topInset = rootPadding.calculateTopPadding()
+            val contentPadding = if (pageKey == "root") {
+                PaddingValues(
+                    start = rootPadding.calculateStartPadding(layoutDirection),
+                    top = if (isSoftGlass) 0.dp else topInset,
+                    end = rootPadding.calculateEndPadding(layoutDirection),
+                    bottom = 0.dp,
+                )
+            } else {
+                PaddingValues(
+                    start = padding.calculateStartPadding(layoutDirection),
+                    top = if (isSoftGlass) 0.dp else padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(layoutDirection),
+                    bottom = padding.calculateBottomPadding(),
+                )
+            }
+            CompositionLocalProvider(
+                LocalMiuixGlassBackdrop provides backdrop,
+                LocalMiuixScaffoldTopPadding provides if (isSoftGlass) topInset else 0.dp,
             ) {
-                val contentModifier = Modifier
-                    .fillMaxSize()
-                    .padding(if (pageKey == "root") rootPadding else padding)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                when {
-                    activityPage != ActivityPage.ROOT && !pageContentReady -> Box(contentModifier)
-                    isThemeSettings -> ThemeSettingsScreen(contentModifier)
-                    isWidgetSettings -> WidgetSettingsScreen(contentModifier)
-                    isWidgetUiSettings -> WidgetUiSettingsScreen(contentModifier)
-                    isRearDisplaySettings -> RearDisplaySettingsScreen(contentModifier)
-                    isVersion -> VersionScreen(contentModifier)
-                    isSettings -> SettingsScreen(contentModifier)
-                    isAbout -> AboutScreen(contentModifier)
-                    isProjects -> ProjectsScreen(contentModifier)
-                    isReferences -> ReferencesScreen(contentModifier)
-                    isHelp -> HelpScreen(contentModifier)
-                    isDisclaimer -> DisclaimerScreen(contentModifier)
-                    isDetail -> ConfigurationBrandScreen(detailBrand.orEmpty(), contentModifier)
-                    else -> HorizontalPager(
-                        state = pagerState,
-                        modifier = contentModifier,
-                    ) { page ->
-                        if (page == AppTab.HOME.ordinal) DashboardScreen()
-                        else ConfigurationScreen()
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .miuixBackdropCapture(backdrop)
+                        .background(MiuixTheme.colorScheme.surface),
+                ) {
+                    val contentModifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    when {
+                        activityPage != ActivityPage.ROOT && !pageContentReady -> Box(contentModifier)
+                        isThemeSettings -> ThemeSettingsScreen(contentModifier)
+                        isWidgetSettings -> WidgetSettingsScreen(contentModifier)
+                        isWidgetUiSettings -> WidgetUiSettingsScreen(contentModifier)
+                        isRearDisplaySettings -> RearDisplaySettingsScreen(contentModifier)
+                        isVersion -> VersionScreen(contentModifier)
+                        isSettings -> SettingsScreen(contentModifier)
+                        isAbout -> AboutScreen(contentModifier)
+                        isProjects -> ProjectsScreen(contentModifier)
+                        isReferences -> ReferencesScreen(contentModifier)
+                        isHelp -> HelpScreen(contentModifier)
+                        isDisclaimer -> DisclaimerScreen(contentModifier)
+                        isDetail -> ConfigurationBrandScreen(detailBrand.orEmpty(), contentModifier)
+                        else -> HorizontalPager(
+                            state = pagerState,
+                            modifier = contentModifier,
+                        ) { page ->
+                            if (page == AppTab.HOME.ordinal) DashboardScreen()
+                            else ConfigurationScreen()
+                        }
                     }
                 }
+                AppOverlays()
             }
         }
     }
@@ -1192,8 +1296,31 @@ open class MainActivity : ComponentActivity() {
             label = "refresh-angle",
         )
         val modifier = Modifier.rotate(if (refreshing) rotation else 0f)
-        if (miuix) Icon(MiuixIcons.Regular.Refresh, contentDescription = "刷新", modifier = modifier)
+        if (miuix) Icon(MiuixRefreshIcon, contentDescription = "刷新", modifier = modifier)
         else Icon(Icons.Filled.Refresh, contentDescription = "刷新", modifier = modifier)
+    }
+
+    @Composable
+    private fun AppMiuixIconButton(
+        onClick: () -> Unit,
+        modifier: Modifier = Modifier,
+        enabled: Boolean = true,
+        content: @Composable () -> Unit,
+    ) {
+        if (uiStyle == UiStyle.MIUIX && miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+            GlassIconButton(
+                onClick = { if (enabled) onClick() },
+                modifier = modifier.graphicsLayer { alpha = if (enabled) 1f else 0.38f },
+                content = content,
+            )
+        } else {
+            MiuixIconButton(
+                onClick = onClick,
+                modifier = modifier,
+                enabled = enabled,
+                content = content,
+            )
+        }
     }
 
     @Composable
@@ -1205,7 +1332,16 @@ open class MainActivity : ComponentActivity() {
         content: @Composable () -> Unit,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
-            MiuixSurface(modifier = modifier, shape = shape, color = color, border = border, content = content)
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassCard(
+                    modifier = modifier,
+                    insideMargin = PaddingValues(0.dp),
+                ) {
+                    content()
+                }
+            } else {
+                MiuixSurface(modifier = modifier, shape = shape, color = color, border = border, content = content)
+            }
         } else {
             Surface(modifier = modifier, shape = shape, color = color, border = border, content = content)
         }
@@ -1220,7 +1356,19 @@ open class MainActivity : ComponentActivity() {
         content: @Composable () -> Unit,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
-            MiuixSurface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassCard(
+                    onClick = onClick,
+                    modifier = modifier,
+                    insideMargin = PaddingValues(0.dp),
+                    pressFeedbackType = PressFeedbackType.Sink,
+                    showIndication = true,
+                ) {
+                    content()
+                }
+            } else {
+                MiuixSurface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
+            }
         } else {
             Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
         }
@@ -1234,6 +1382,22 @@ open class MainActivity : ComponentActivity() {
         content: @Composable RowScope.() -> Unit,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                val colors = GlassDialogButtonDefaults.buttonColors(GlassDialogButtonRole.Primary)
+                CompositionLocalProvider(
+                    LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor,
+                ) {
+                    GlassDialogButton(
+                        onClick = onClick,
+                        modifier = modifier,
+                        enabled = enabled,
+                        role = GlassDialogButtonRole.Primary,
+                        colors = colors,
+                        content = content,
+                    )
+                }
+                return
+            }
             // MiuixButton 只提供 Miuix 自己的 LocalContentColor，Compose 的 Text 读的是
             // Material 的 LocalContentColor，会继承弹窗 Surface 的 onSurface（黑字）。
             // 使用 Miuix 的语义色，同时保留其 disabledContentColor。
@@ -1273,6 +1437,21 @@ open class MainActivity : ComponentActivity() {
         content: @Composable RowScope.() -> Unit,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                val colors = GlassDialogButtonDefaults.buttonColors()
+                CompositionLocalProvider(
+                    LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor,
+                ) {
+                    GlassDialogButton(
+                        onClick = onClick,
+                        modifier = modifier,
+                        enabled = enabled,
+                        colors = colors,
+                        content = content,
+                    )
+                }
+                return
+            }
             MiuixButton(
                 onClick = onClick,
                 modifier = modifier,
@@ -1302,6 +1481,22 @@ open class MainActivity : ComponentActivity() {
         enabled: Boolean = true,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                val colors = GlassDialogButtonDefaults.buttonColors()
+                CompositionLocalProvider(
+                    LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor,
+                ) {
+                    GlassDialogButton(
+                        onClick = onClick,
+                        modifier = modifier,
+                        enabled = enabled,
+                        colors = colors,
+                    ) {
+                        Text(text)
+                    }
+                }
+                return
+            }
             MiuixButton(
                 onClick = onClick,
                 modifier = modifier,
@@ -1321,6 +1516,29 @@ open class MainActivity : ComponentActivity() {
         enabled: Boolean = true,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                val scheme = MiuixTheme.colorScheme
+                val colors = GlassDialogButtonDefaults.buttonColors(GlassDialogButtonRole.Destructive).copy(
+                    color = scheme.error,
+                    disabledColor = scheme.error.copy(alpha = 0.38f),
+                    contentColor = scheme.onError,
+                    disabledContentColor = scheme.onError.copy(alpha = 0.6f),
+                )
+                CompositionLocalProvider(
+                    LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor,
+                ) {
+                    GlassDialogButton(
+                        onClick = onClick,
+                        modifier = modifier,
+                        enabled = enabled,
+                        role = GlassDialogButtonRole.Destructive,
+                        colors = colors,
+                    ) {
+                        Text(text)
+                    }
+                }
+                return
+            }
             MiuixButton(
                 onClick = onClick,
                 modifier = modifier,
@@ -1412,17 +1630,32 @@ open class MainActivity : ComponentActivity() {
         trailingIcon: (@Composable (() -> Unit))? = null,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
-            MiuixTextField(
-                value = value,
-                onValueChange = onValueChange,
-                label = if (value.isBlank()) placeholder ?: label else label,
-                modifier = modifier,
-                useLabelAsPlaceholder = placeholder != null,
-                singleLine = singleLine,
-                keyboardOptions = keyboardOptions,
-                visualTransformation = visualTransformation,
-                trailingIcon = trailingIcon,
-            )
+            val resolvedLabel = if (value.isBlank()) placeholder ?: label else label
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    label = resolvedLabel,
+                    modifier = modifier,
+                    useLabelAsPlaceholder = placeholder != null,
+                    singleLine = singleLine,
+                    keyboardOptions = keyboardOptions,
+                    visualTransformation = visualTransformation,
+                    trailingIcon = trailingIcon,
+                )
+            } else {
+                MiuixTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    label = resolvedLabel,
+                    modifier = modifier,
+                    useLabelAsPlaceholder = placeholder != null,
+                    singleLine = singleLine,
+                    keyboardOptions = keyboardOptions,
+                    visualTransformation = visualTransformation,
+                    trailingIcon = trailingIcon,
+                )
+            }
         } else {
             OutlinedTextField(
                 value = value,
@@ -1445,12 +1678,46 @@ open class MainActivity : ComponentActivity() {
         onDismissRequest: () -> Unit,
         body: @Composable () -> Unit,
         confirmButton: @Composable () -> Unit = {},
-        dismissButton: @Composable () -> Unit = {},
-        customActions: (@Composable () -> Unit)? = null,
+        dismissButton: @Composable (dismiss: () -> Unit) -> Unit = {},
+        customActions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
         singleAction: Boolean = false,
     ) {
+        var dialogVisible by remember { mutableStateOf(true) }
+        val dismissAnimated = { dialogVisible = false }
         if (uiStyle == UiStyle.MIUIX) {
-            var dialogVisible by remember { mutableStateOf(true) }
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassDialog(
+                    title = title,
+                    summary = summary,
+                    show = dialogVisible,
+                    onDismissRequest = { dialogVisible = false },
+                    onDismissFinished = onDismissRequest,
+                    backdrop = LocalMiuixGlassBackdrop.current,
+                ) {
+                    Surface(
+                        color = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.weight(1f, fill = false)) { body() }
+                            if (customActions != null) {
+                                customActions(dismissAnimated)
+                            } else if (singleAction) {
+                                Box(Modifier.fillMaxWidth()) { confirmButton() }
+                            } else {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Box(Modifier.weight(1f)) { dismissButton(dismissAnimated) }
+                                    Box(Modifier.weight(1f)) { confirmButton() }
+                                }
+                            }
+                        }
+                    }
+                }
+                return
+            }
             MiuixWindowDialog(
                 title = title,
                 summary = summary,
@@ -1470,12 +1737,12 @@ open class MainActivity : ComponentActivity() {
                         // WindowDialog 的最大高度压缩到只剩背景而没有文字。
                         Box(Modifier.weight(1f, fill = false)) { body() }
                         if (customActions != null) {
-                            customActions()
+                            customActions(dismissAnimated)
                         } else if (singleAction) {
                             Box(Modifier.fillMaxWidth()) { confirmButton() }
                         } else {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(Modifier.weight(1f)) { dismissButton() }
+                                Box(Modifier.weight(1f)) { dismissButton(dismissAnimated) }
                                 Box(Modifier.weight(1f)) { confirmButton() }
                             }
                         }
@@ -1487,8 +1754,10 @@ open class MainActivity : ComponentActivity() {
                 onDismissRequest = onDismissRequest,
                 title = { Text(title) },
                 text = body,
-                confirmButton = { if (customActions != null) customActions() else confirmButton() },
-                dismissButton = { if (customActions == null) dismissButton() },
+                confirmButton = {
+                    if (customActions != null) customActions(onDismissRequest) else confirmButton()
+                },
+                dismissButton = { if (customActions == null) dismissButton(onDismissRequest) },
             )
         }
     }
@@ -1529,7 +1798,7 @@ open class MainActivity : ComponentActivity() {
             state = listState,
             contentPadding = PaddingValues(
                 start = 20.dp,
-                top = 14.dp,
+                top = 14.dp + LocalMiuixScaffoldTopPadding.current,
                 end = 20.dp,
                 bottom = if (uiStyle == UiStyle.MIUIX) 112.dp else 14.dp,
             ),
@@ -1878,6 +2147,7 @@ open class MainActivity : ComponentActivity() {
             modifier
                 .fillMaxSize()
                 .appVerticalScroll()
+                .miuixScaffoldTopPadding()
                 .padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = if (uiStyle == UiStyle.MIUIX) 112.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -1914,7 +2184,7 @@ open class MainActivity : ComponentActivity() {
     private fun ConfigurationBrandScreen(brand: String, modifier: Modifier = Modifier) {
         if (brand == "OpenAI Codex") {
             Column(
-                modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+                modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 SettingsSection("服务设置") {
@@ -1954,7 +2224,7 @@ open class MainActivity : ComponentActivity() {
         } else {
             val services = balanceServices.filter { brandLabel(it.authMode) == brand }
             Column(
-                modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+                modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (services.isEmpty()) {
@@ -2118,6 +2388,28 @@ open class MainActivity : ComponentActivity() {
                     Box(Modifier.heightIn(max = 560.dp)) { AddServicesBody() }
                 }
             }
+        } else if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+            var sheetVisible by remember { mutableStateOf(true) }
+            GlassBottomSheet(
+                show = sheetVisible,
+                onDismissRequest = { sheetVisible = false },
+                onDismissFinished = {
+                    showAddServices = false
+                    addBrand = null
+                },
+                backdrop = LocalMiuixGlassBackdrop.current,
+                title = title,
+                progressiveBlur = true,
+            ) { innerPadding ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(innerPadding)
+                        .heightIn(max = 620.dp),
+                ) {
+                    AddServicesBody()
+                }
+            }
         } else {
             var sheetVisible by remember { mutableStateOf(true) }
             MiuixWindowBottomSheet(
@@ -2185,6 +2477,7 @@ open class MainActivity : ComponentActivity() {
             modifier
                 .fillMaxSize()
                 .appVerticalScroll()
+                .miuixScaffoldTopPadding()
                 .padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 24.dp)
                 .then(navigationInset),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -2325,7 +2618,7 @@ open class MainActivity : ComponentActivity() {
         val optionLabels = options.map(WidgetServiceOption::label)
         val assistantIndex = options.indexOfFirst { it.id == rearAssistantServiceId }.coerceAtLeast(0)
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingsTextCard(
@@ -2381,7 +2674,7 @@ open class MainActivity : ComponentActivity() {
             }
         }
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingsCard {
@@ -2468,7 +2761,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun WidgetUiSettingsScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingsSection("界面") {
@@ -2546,7 +2839,7 @@ open class MainActivity : ComponentActivity() {
             append(" Orynnx & Nick Woluff. All Rights Reserved.")
         }
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Column(
@@ -2628,7 +2921,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun VersionScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             SettingsSection("当前") {
@@ -2681,6 +2974,26 @@ open class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
+                    onDismiss = dismiss,
+                    onOpenRelease = openRelease,
+                )
+            }
+        } else if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+            var sheetVisible by remember { mutableStateOf(true) }
+            GlassBottomSheet(
+                show = sheetVisible,
+                onDismissRequest = { sheetVisible = false },
+                onDismissFinished = dismiss,
+                backdrop = LocalMiuixGlassBackdrop.current,
+                title = "版本更新",
+                progressiveBlur = true,
+            ) { innerPadding ->
+                MiuixUpdateSheetContent(
+                    update = update,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(innerPadding)
+                        .navigationBarsPadding(),
                     onDismiss = dismiss,
                     onOpenRelease = openRelease,
                 )
@@ -2859,7 +3172,7 @@ open class MainActivity : ComponentActivity() {
                         color = colors.onSurfaceVariantSummary,
                     )
                 }
-                MiuixSurface(
+                AppSurface(
                     shape = RoundedCornerShape(50),
                     color = colors.primaryContainer,
                 ) {
@@ -2872,16 +3185,10 @@ open class MainActivity : ComponentActivity() {
                 }
             }
 
-            MiuixCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 96.dp, max = notesMaxHeight),
-                colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
-                    color = colors.surfaceContainer,
-                    contentColor = colors.onSurfaceContainer,
-                ),
-                insideMargin = PaddingValues(0.dp),
-            ) {
+            val notesModifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp, max = notesMaxHeight)
+            val notesContent: @Composable ColumnScope.() -> Unit = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2905,31 +3212,40 @@ open class MainActivity : ComponentActivity() {
                     )
                 }
             }
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassCard(
+                    modifier = notesModifier,
+                    insideMargin = PaddingValues(0.dp),
+                    content = notesContent,
+                )
+            } else {
+                MiuixCard(
+                    modifier = notesModifier,
+                    colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+                        color = colors.surfaceContainer,
+                        contentColor = colors.onSurfaceContainer,
+                    ),
+                    insideMargin = PaddingValues(0.dp),
+                    content = notesContent,
+                )
+            }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MiuixButton(
+                AppTextButton(
+                    text = "忽略",
                     onClick = onDismiss,
                     modifier = Modifier.widthIn(min = 88.dp),
-                    colors = MiuixButtonDefaults.buttonColors(),
-                ) {
-                    MiuixText(
-                        text = "忽略",
-                        style = MiuixTheme.textStyles.button,
-                    )
-                }
-                MiuixButton(
+                )
+                AppButton(
                     onClick = onOpenRelease,
                     modifier = Modifier.weight(1f),
-                    colors = MiuixButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    MiuixText(
-                        text = "更新",
-                        style = MiuixTheme.textStyles.button,
-                    )
+                    Text("更新")
                 }
             }
         }
@@ -2946,7 +3262,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun ProjectsScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             SettingsCard {
@@ -2970,7 +3286,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun ReferencesScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             SettingsTextCard("Credex 使用了以下项目的部分或全部内容，感谢开源项目及其维护者提供的组件与工具支持（排名顺序不分先后）")
@@ -2989,7 +3305,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun HelpScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             SettingsCard {
@@ -3005,7 +3321,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun DisclaimerScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             SettingsSection("版权") {
@@ -3074,6 +3390,7 @@ open class MainActivity : ComponentActivity() {
             modifier
                 .fillMaxSize()
                 .appVerticalScroll()
+                .miuixScaffoldTopPadding()
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -3134,15 +3451,33 @@ open class MainActivity : ComponentActivity() {
                         },
                     )
                 } else {
-                    SettingsSwitchRow(
-                        title = "模糊",
-                        subtitle = "为顶栏与悬浮底栏启用高斯背景模糊",
-                        checked = miuixBlur,
-                        onCheckedChange = { enabled ->
-                            miuixBlur = enabled
-                            DashboardPreferences.setMiuixBlur(this@MainActivity, enabled)
+                    DropdownSelectionPreference(
+                        title = "材质风格",
+                        summary = miuixMaterialStyleLabel(miuixMaterialStyle),
+                        subtitle = if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                            "使用 HyperOS 4 柔光玻璃材质与组件动画"
+                        } else {
+                            "沿用轻透磨砂组件与模糊效果"
+                        },
+                        items = MiuixMaterialStyle.entries.map(::miuixMaterialStyleLabel),
+                        selectedIndex = miuixMaterialStyle.ordinal,
+                        onSelected = { index ->
+                            miuixMaterialStyle = MiuixMaterialStyle.entries[index]
+                            DashboardPreferences.setMiuixMaterialStyle(this@MainActivity, miuixMaterialStyle)
                         },
                     )
+                    if (miuixMaterialStyle == MiuixMaterialStyle.FROSTED_GLASS) {
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = "模糊",
+                            subtitle = "为顶栏与悬浮底栏启用高斯背景模糊",
+                            checked = miuixBlur,
+                            onCheckedChange = { enabled ->
+                                miuixBlur = enabled
+                                DashboardPreferences.setMiuixBlur(this@MainActivity, enabled)
+                            },
+                        )
+                    }
                 }
                 SettingsDivider()
                 SettingsSwitchRow(
@@ -3184,6 +3519,17 @@ open class MainActivity : ComponentActivity() {
         onSelected: (Int) -> Unit,
     ) {
         if (uiStyle == UiStyle.MIUIX) {
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassDropdownPreference(
+                    title = title,
+                    summary = subtitle,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = onSelected,
+                    backdrop = LocalMiuixGlassBackdrop.current,
+                )
+                return
+            }
             MiuixOverlayDropdownPreference(
                 items = items,
                 selectedIndex = selectedIndex,
@@ -3246,7 +3592,7 @@ open class MainActivity : ComponentActivity() {
                         containerColor = MenuDefaults.groupStandardContainerColor,
                     ) {
                         items.forEachIndexed { index, item ->
-                            DropdownMenuItem(
+                            SelectableDropdownMenuItem(
                                 selected = index == selectedIndex,
                                 text = { Text(item) },
                                 onClick = {
@@ -3298,6 +3644,11 @@ open class MainActivity : ComponentActivity() {
         MaterialPaletteStyle.VIBRANT -> "Vibrant"
         MaterialPaletteStyle.EXPRESSIVE -> "Expressive"
         MaterialPaletteStyle.NEUTRAL -> "Neutral"
+    }
+
+    private fun miuixMaterialStyleLabel(style: MiuixMaterialStyle) = when (style) {
+        MiuixMaterialStyle.SOFT_GLASS -> "柔光玻璃"
+        MiuixMaterialStyle.FROSTED_GLASS -> "轻透磨砂"
     }
 
     @Composable
@@ -3470,16 +3821,21 @@ open class MainActivity : ComponentActivity() {
                                 visualTransformation = if (balancePasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
                                     if (uiStyle == UiStyle.MIUIX) {
-                                        MiuixIconButton(onClick = { balancePasswordVisible = !balancePasswordVisible }) {
+                                        MiuixIconButton(
+                                            onClick = { balancePasswordVisible = !balancePasswordVisible },
+                                            modifier = Modifier.padding(end = 6.dp),
+                                            backgroundColor = Color.Transparent,
+                                        ) {
                                             Icon(
-                                                if (balancePasswordVisible) MiuixIcons.Regular.Hide else MiuixIcons.Regular.Show,
+                                                if (balancePasswordVisible) MiuixShowIcon else MiuixHideIcon,
                                                 contentDescription = if (balancePasswordVisible) "隐藏凭据" else "显示凭据",
+                                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                             )
                                         }
                                     } else {
                                         IconButton(onClick = { balancePasswordVisible = !balancePasswordVisible }) {
                                             Icon(
-                                                imageVector = if (balancePasswordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                                imageVector = if (balancePasswordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                                                 contentDescription = if (balancePasswordVisible) "隐藏凭据" else "显示凭据",
                                             )
                                         }
@@ -3545,7 +3901,7 @@ open class MainActivity : ComponentActivity() {
                     }
                 }
             },
-            customActions = {
+            customActions = { dismiss ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -3560,7 +3916,7 @@ open class MainActivity : ComponentActivity() {
                     } else {
                         AppTextButton(
                             text = "取消",
-                            onClick = ::closeBalanceEditor,
+                            onClick = dismiss,
                             enabled = !balanceEditorBusy,
                             modifier = Modifier.weight(1f),
                         )
@@ -3624,7 +3980,13 @@ open class MainActivity : ComponentActivity() {
                     message = "服务已删除"
                 })
             },
-            dismissButton = { AppTextButton(text = "取消", onClick = { deletingBalanceServiceId = null }, modifier = Modifier.fillMaxWidth()) },
+            dismissButton = { dismiss ->
+                AppTextButton(
+                    text = "取消",
+                    onClick = dismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
         )
     }
 
@@ -3662,13 +4024,24 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun EditorSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         if (uiStyle == UiStyle.MIUIX) {
-            MiuixCard {
-                MiuixSwitchPreference(
-                    title = title,
-                    summary = subtitle,
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                )
+            if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
+                GlassCard {
+                    MiuixSwitchPreference(
+                        title = title,
+                        summary = subtitle,
+                        checked = checked,
+                        onCheckedChange = onCheckedChange,
+                    )
+                }
+            } else {
+                MiuixCard {
+                    MiuixSwitchPreference(
+                        title = title,
+                        summary = subtitle,
+                        checked = checked,
+                        onCheckedChange = onCheckedChange,
+                    )
+                }
             }
             return
         }
@@ -3813,7 +4186,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsTextCard(text: String) {
         if (uiStyle == UiStyle.MIUIX) {
-            MiuixCard(modifier = Modifier.fillMaxWidth()) {
+            AppCard(modifier = Modifier.fillMaxWidth()) {
                 MiuixBasicComponent(
                     title = null,
                     summary = text,
@@ -3939,8 +4312,22 @@ open class MainActivity : ComponentActivity() {
 
     @Composable
     private fun InlineNotice(text: String, modifier: Modifier = Modifier) {
-        AppSurface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
+        if (uiStyle == UiStyle.MIUIX) {
+            MiuixSurface(
+                modifier = modifier,
+                shape = MaterialTheme.shapes.medium,
+                color = MiuixTheme.colorScheme.surfaceContainer,
+            ) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                )
+            }
+        } else {
+            AppSurface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+                Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
+            }
         }
     }
 
@@ -3958,10 +4345,10 @@ open class MainActivity : ComponentActivity() {
                     else QuotaForegroundService.start(this@MainActivity)
                 }, modifier = Modifier.fillMaxWidth()) { Text("继续") }
             },
-            dismissButton = {
+            dismissButton = { dismiss ->
                 AppTextButton(
                     text = "暂不",
-                    onClick = ::declineNotificationSync,
+                    onClick = dismiss,
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
@@ -3997,7 +4384,13 @@ open class MainActivity : ComponentActivity() {
                     }
                 })
             },
-            dismissButton = { AppTextButton(text = "取消", onClick = { showSignOutConfirm = false }, modifier = Modifier.fillMaxWidth()) },
+            dismissButton = { dismiss ->
+                AppTextButton(
+                    text = "取消",
+                    onClick = dismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
         )
     }
 
@@ -4192,8 +4585,19 @@ open class MainActivity : ComponentActivity() {
         themeMode = DashboardPreferences.themeMode(this)
         materialAccent = DashboardPreferences.materialAccent(this)
         materialPaletteStyle = DashboardPreferences.materialPaletteStyle(this)
+        miuixMaterialStyle = DashboardPreferences.miuixMaterialStyle(this)
         miuixBlur = DashboardPreferences.miuixBlur(this)
         predictiveBackGesture = DashboardPreferences.predictiveBackGesture(this)
+    }
+
+    @Composable
+    private fun AppOverlays() {
+        if (showSignOutConfirm) SignOutDialog()
+        if (showNotificationEducation) NotificationEducationDialog()
+        if (showBalanceEditor) BalanceServiceEditorDialog()
+        if (deletingBalanceServiceId != null) DeleteBalanceServiceDialog()
+        if (showAddServices) AddServicesDialog()
+        availableUpdate?.let { UpdateDialog(it) }
     }
 
     private fun navigateBack() {

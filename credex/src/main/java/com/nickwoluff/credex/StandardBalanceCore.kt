@@ -121,6 +121,8 @@ enum class MaterialAccent { BLUE, PURPLE, GREEN, ORANGE, RED }
 
 enum class MaterialPaletteStyle { TONAL_SPOT, VIBRANT, EXPRESSIVE, NEUTRAL }
 
+enum class MiuixMaterialStyle { SOFT_GLASS, FROSTED_GLASS }
+
 /** Credential-free presentation data used by the app UI. */
 data class BalanceService(
     val id: String,
@@ -156,6 +158,7 @@ object DashboardPreferences {
     private const val THEME_MODE = "theme_mode"
     private const val MATERIAL_ACCENT = "material_accent"
     private const val MATERIAL_PALETTE_STYLE = "material_palette_style"
+    private const val MIUIX_MATERIAL_STYLE = "miuix_material_style"
     private const val MIUIX_BLUR = "miuix_blur"
     private const val PREDICTIVE_BACK_GESTURE = "predictive_back_gesture"
 
@@ -180,6 +183,10 @@ object DashboardPreferences {
         enumPreference(context, MATERIAL_PALETTE_STYLE, MaterialPaletteStyle.TONAL_SPOT)
     fun setMaterialPaletteStyle(context: Context, value: MaterialPaletteStyle) =
         prefs(context).edit { putString(MATERIAL_PALETTE_STYLE, value.name) }
+    fun miuixMaterialStyle(context: Context): MiuixMaterialStyle =
+        enumPreference(context, MIUIX_MATERIAL_STYLE, MiuixMaterialStyle.SOFT_GLASS)
+    fun setMiuixMaterialStyle(context: Context, value: MiuixMaterialStyle) =
+        prefs(context).edit { putString(MIUIX_MATERIAL_STYLE, value.name) }
     fun miuixBlur(context: Context) = prefs(context).getBoolean(MIUIX_BLUR, true)
     fun setMiuixBlur(context: Context, value: Boolean) = prefs(context).edit { putBoolean(MIUIX_BLUR, value) }
     fun predictiveBackGesture(context: Context) = prefs(context).getBoolean(PREDICTIVE_BACK_GESTURE, true)

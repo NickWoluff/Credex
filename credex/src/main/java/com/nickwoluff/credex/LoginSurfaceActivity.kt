@@ -37,12 +37,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /**
  * Shared in-app login chrome. Authentication remains inside each concrete activity;
@@ -90,6 +94,7 @@ abstract class LoginSurfaceActivity : ComponentActivity() {
         }
         setContent {
             val style = DashboardPreferences.uiStyle(this@LoginSurfaceActivity)
+            val miuixMaterialStyle = DashboardPreferences.miuixMaterialStyle(this@LoginSurfaceActivity)
             CredexTheme(
                 style = style,
                 dynamicColor = DashboardPreferences.materialDynamicColor(this@LoginSurfaceActivity),
@@ -99,6 +104,7 @@ abstract class LoginSurfaceActivity : ComponentActivity() {
             ) {
                 LoginSurface(
                     style = style,
+                    miuixMaterialStyle = miuixMaterialStyle,
                     title = title,
                     status = loginStatus,
                     onBack = ::finish,
@@ -182,6 +188,7 @@ abstract class LoginSurfaceActivity : ComponentActivity() {
 @Composable
 private fun LoginSurface(
     style: UiStyle,
+    miuixMaterialStyle: MiuixMaterialStyle,
     title: String,
     status: String,
     onBack: () -> Unit,
@@ -189,27 +196,50 @@ private fun LoginSurface(
     webView: WebView,
 ) {
     if (style == UiStyle.MIUIX) {
+        val isSoftGlass = miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS
         MiuixScaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                MiuixTopAppBar(
-                    defaultWindowInsetsPadding = false,
-                    title = title,
-                    navigationIcon = {
-                        MiuixIconButton(onClick = onBack) {
-                            Icon(MiuixIcons.Regular.Back, contentDescription = "返回")
-                        }
-                    },
-                    actions = {
-                        MiuixIconButton(onClick = onRetry) {
-                            Icon(MiuixIcons.Regular.Refresh, contentDescription = "重新加载")
-                        }
-                    },
-                )
+                if (isSoftGlass) {
+                    // WebView uses a platform hardware overlay. Capturing it in a Miuix
+                    // backdrop can trap HyperOS' Vulkan renderer while replaying drawVk.
+                    GlassTopAppBar(
+                        title = title,
+                        navigationIcon = {
+                            GlassIconButton(onClick = onBack) {
+                                Icon(MiuixIcons.Symbol.Back.toImageVector(), contentDescription = "返回")
+                            }
+                        },
+                        actions = {
+                            GlassIconButton(onClick = onRetry) {
+                                Icon(MiuixIcons.Symbol.Refresh.toImageVector(), contentDescription = "重新加载")
+                            }
+                        },
+                    )
+                } else {
+                    MiuixTopAppBar(
+                        defaultWindowInsetsPadding = false,
+                        title = title,
+                        navigationIcon = {
+                            MiuixIconButton(onClick = onBack) {
+                                Icon(MiuixIcons.Symbol.Back.toImageVector(), contentDescription = "返回")
+                            }
+                        },
+                        actions = {
+                            MiuixIconButton(onClick = onRetry) {
+                                Icon(MiuixIcons.Symbol.Refresh.toImageVector(), contentDescription = "重新加载")
+                            }
+                        },
+                    )
+                }
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                LoginWebContent(status, webView)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                LoginWebContent(status, webView, softGlass = isSoftGlass)
             }
         }
     } else {
@@ -240,24 +270,40 @@ private fun LoginSurface(
 }
 
 @Composable
-private fun LoginWebContent(status: String, webView: WebView, modifier: Modifier = Modifier) {
+private fun LoginWebContent(
+    status: String,
+    webView: WebView,
+    modifier: Modifier = Modifier,
+    softGlass: Boolean = false,
+) {
     Column(modifier = modifier.fillMaxSize()) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Text(
-                text = status,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (softGlass) {
+            MiuixCard(modifier = Modifier.fillMaxWidth()) {
+                StatusText(status)
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                StatusText(status)
+            }
         }
         AndroidView(
             factory = { webView },
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
     }
+}
+
+@Composable
+private fun StatusText(status: String) {
+    Text(
+        text = status,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
