@@ -256,8 +256,6 @@ open class QuotaAppWidgetProvider : AppWidgetProvider() {
                 layoutId
             }
             return RemoteViews(context.packageName, resolvedLayoutId).apply {
-                // Width remains launcher-controlled; height uses the configured value
-                // or the stable 150 dp default.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && cardHeightDp > 0) {
                     setViewLayoutHeight(
                         R.id.widget_card_surface,

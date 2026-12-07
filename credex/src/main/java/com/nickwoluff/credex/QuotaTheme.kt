@@ -12,10 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.materialkolor.dynamiccolor.DynamicColor
-import com.materialkolor.dynamiccolor.MaterialDynamicColors
+import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
 import com.materialkolor.hct.Hct
-import com.materialkolor.scheme.DynamicScheme
 import com.materialkolor.scheme.SchemeExpressive
 import com.materialkolor.scheme.SchemeNeutral
 import com.materialkolor.scheme.SchemeTonalSpot
@@ -178,92 +176,53 @@ private fun generatedMaterialColorScheme(
     sourceArgb: Int,
     paletteStyle: MaterialPaletteStyle,
     dark: Boolean,
-) = MaterialDynamicColors().let { roles ->
-    // Compose 目前只暴露默认动态色方案。自定义 Tonal Spot、Vibrant 等
-    // 风格使用独立发布的 Material Color Utilities 实现。
+): androidx.compose.material3.ColorScheme {
     val source = Hct.fromInt(sourceArgb)
-    val scheme: DynamicScheme = when (paletteStyle) {
-        MaterialPaletteStyle.TONAL_SPOT -> SchemeTonalSpot(source, dark, 0.0)
-        MaterialPaletteStyle.VIBRANT -> SchemeVibrant(source, dark, 0.0)
-        MaterialPaletteStyle.EXPRESSIVE -> SchemeExpressive(source, dark, 0.0)
-        MaterialPaletteStyle.NEUTRAL -> SchemeNeutral(source, dark, 0.0)
+    // 沿用之前的 Material 配色规范，避免库的默认规范变化影响现有配色。
+    val specVersion = SpecVersion.SPEC_2021
+    val scheme = when (paletteStyle) {
+        MaterialPaletteStyle.TONAL_SPOT -> SchemeTonalSpot(source, dark, 0.0, specVersion)
+        MaterialPaletteStyle.VIBRANT -> SchemeVibrant(source, dark, 0.0, specVersion)
+        MaterialPaletteStyle.EXPRESSIVE -> SchemeExpressive(source, dark, 0.0, specVersion)
+        MaterialPaletteStyle.NEUTRAL -> SchemeNeutral(source, dark, 0.0, specVersion)
     }
-    fun role(color: DynamicColor) = Color(color.getArgb(scheme))
-    val values = mapOf(
-        "primary" to role(roles.primary()),
-        "onPrimary" to role(roles.onPrimary()),
-        "primaryContainer" to role(roles.primaryContainer()),
-        "onPrimaryContainer" to role(roles.onPrimaryContainer()),
-        "inversePrimary" to role(roles.inversePrimary()),
-        "secondary" to role(roles.secondary()),
-        "onSecondary" to role(roles.onSecondary()),
-        "secondaryContainer" to role(roles.secondaryContainer()),
-        "onSecondaryContainer" to role(roles.onSecondaryContainer()),
-        "tertiary" to role(roles.tertiary()),
-        "onTertiary" to role(roles.onTertiary()),
-        "tertiaryContainer" to role(roles.tertiaryContainer()),
-        "onTertiaryContainer" to role(roles.onTertiaryContainer()),
-        "background" to role(roles.background()),
-        "onBackground" to role(roles.onBackground()),
-        "surface" to role(roles.surface()),
-        "onSurface" to role(roles.onSurface()),
-        "surfaceVariant" to role(roles.surfaceVariant()),
-        "onSurfaceVariant" to role(roles.onSurfaceVariant()),
-        "surfaceTint" to role(roles.surfaceTint()),
-        "inverseSurface" to role(roles.inverseSurface()),
-        "inverseOnSurface" to role(roles.inverseOnSurface()),
-        "error" to role(roles.error()),
-        "onError" to role(roles.onError()),
-        "errorContainer" to role(roles.errorContainer()),
-        // 保持旧版 Material Components 生成结果，避免替换实现后浅色错误容器文字变色。
-        "onErrorContainer" to if (dark) role(roles.onErrorContainer()) else Color(0xFF93000A),
-        "outline" to role(roles.outline()),
-        "outlineVariant" to role(roles.outlineVariant()),
-        "scrim" to role(roles.scrim()),
-        "surfaceBright" to role(roles.surfaceBright()),
-        "surfaceContainer" to role(roles.surfaceContainer()),
-        "surfaceContainerHigh" to role(roles.surfaceContainerHigh()),
-        "surfaceContainerHighest" to role(roles.surfaceContainerHighest()),
-        "surfaceContainerLow" to role(roles.surfaceContainerLow()),
-        "surfaceContainerLowest" to role(roles.surfaceContainerLowest()),
-        "surfaceDim" to role(roles.surfaceDim()),
-    )
-    (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = values.getValue("primary"),
-        onPrimary = values.getValue("onPrimary"),
-        primaryContainer = values.getValue("primaryContainer"),
-        onPrimaryContainer = values.getValue("onPrimaryContainer"),
-        inversePrimary = values.getValue("inversePrimary"),
-        secondary = values.getValue("secondary"),
-        onSecondary = values.getValue("onSecondary"),
-        secondaryContainer = values.getValue("secondaryContainer"),
-        onSecondaryContainer = values.getValue("onSecondaryContainer"),
-        tertiary = values.getValue("tertiary"),
-        onTertiary = values.getValue("onTertiary"),
-        tertiaryContainer = values.getValue("tertiaryContainer"),
-        onTertiaryContainer = values.getValue("onTertiaryContainer"),
-        background = values.getValue("background"),
-        onBackground = values.getValue("onBackground"),
-        surface = values.getValue("surface"),
-        onSurface = values.getValue("onSurface"),
-        surfaceVariant = values.getValue("surfaceVariant"),
-        onSurfaceVariant = values.getValue("onSurfaceVariant"),
-        surfaceTint = values.getValue("surfaceTint"),
-        inverseSurface = values.getValue("inverseSurface"),
-        inverseOnSurface = values.getValue("inverseOnSurface"),
-        error = values.getValue("error"),
-        onError = values.getValue("onError"),
-        errorContainer = values.getValue("errorContainer"),
-        onErrorContainer = values.getValue("onErrorContainer"),
-        outline = values.getValue("outline"),
-        outlineVariant = values.getValue("outlineVariant"),
-        scrim = values.getValue("scrim"),
-        surfaceBright = values.getValue("surfaceBright"),
-        surfaceContainer = values.getValue("surfaceContainer"),
-        surfaceContainerHigh = values.getValue("surfaceContainerHigh"),
-        surfaceContainerHighest = values.getValue("surfaceContainerHighest"),
-        surfaceContainerLow = values.getValue("surfaceContainerLow"),
-        surfaceContainerLowest = values.getValue("surfaceContainerLowest"),
-        surfaceDim = values.getValue("surfaceDim"),
+    return (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = Color(scheme.primary),
+        onPrimary = Color(scheme.onPrimary),
+        primaryContainer = Color(scheme.primaryContainer),
+        onPrimaryContainer = Color(scheme.onPrimaryContainer),
+        inversePrimary = Color(scheme.inversePrimary),
+        secondary = Color(scheme.secondary),
+        onSecondary = Color(scheme.onSecondary),
+        secondaryContainer = Color(scheme.secondaryContainer),
+        onSecondaryContainer = Color(scheme.onSecondaryContainer),
+        tertiary = Color(scheme.tertiary),
+        onTertiary = Color(scheme.onTertiary),
+        tertiaryContainer = Color(scheme.tertiaryContainer),
+        onTertiaryContainer = Color(scheme.onTertiaryContainer),
+        background = Color(scheme.background),
+        onBackground = Color(scheme.onBackground),
+        surface = Color(scheme.surface),
+        onSurface = Color(scheme.onSurface),
+        surfaceVariant = Color(scheme.surfaceVariant),
+        onSurfaceVariant = Color(scheme.onSurfaceVariant),
+        surfaceTint = Color(scheme.surfaceTint),
+        inverseSurface = Color(scheme.inverseSurface),
+        inverseOnSurface = Color(scheme.inverseOnSurface),
+        error = Color(scheme.error),
+        onError = Color(scheme.onError),
+        errorContainer = Color(scheme.errorContainer),
+        // 沿用旧版 Material Components 的浅色错误容器文字颜色。
+        onErrorContainer = if (dark) Color(scheme.onErrorContainer) else Color(0xFF93000A),
+        outline = Color(scheme.outline),
+        outlineVariant = Color(scheme.outlineVariant),
+        scrim = Color(scheme.scrim),
+        surfaceBright = Color(scheme.surfaceBright),
+        surfaceContainer = Color(scheme.surfaceContainer),
+        surfaceContainerHigh = Color(scheme.surfaceContainerHigh),
+        surfaceContainerHighest = Color(scheme.surfaceContainerHighest),
+        surfaceContainerLow = Color(scheme.surfaceContainerLow),
+        surfaceContainerLowest = Color(scheme.surfaceContainerLowest),
+        surfaceDim = Color(scheme.surfaceDim),
     )
 }

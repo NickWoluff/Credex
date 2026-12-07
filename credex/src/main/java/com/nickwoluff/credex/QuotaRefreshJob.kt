@@ -268,12 +268,14 @@ class QuotaRefreshBootReceiver : BroadcastReceiver() {
         when (intent.action) {
             QuotaRefreshScheduler.ACTION_FALLBACK -> QuotaRefreshScheduler.handleFallbackAlarm(context)
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> if (
-                (QuotaRepository.signedIn(context) || StandardBalanceRepository.hasAuthenticatedService(context)) &&
-                QuotaRepository.backgroundEnabled(context)
-            ) {
-                QuotaRefreshScheduler.schedule(context, resetFallback = true)
-                if (QuotaRepository.notificationSyncEnabled(context)) QuotaForegroundService.start(context)
+            Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                QuotaAppWidgetProvider.updateAll(context)
+                if ((QuotaRepository.signedIn(context) || StandardBalanceRepository.hasAuthenticatedService(context)) &&
+                    QuotaRepository.backgroundEnabled(context)
+                ) {
+                    QuotaRefreshScheduler.schedule(context, resetFallback = true)
+                    if (QuotaRepository.notificationSyncEnabled(context)) QuotaForegroundService.start(context)
+                }
             }
         }
     }
