@@ -3172,14 +3172,14 @@ open class MainActivity : ComponentActivity() {
                         color = colors.onSurfaceVariantSummary,
                     )
                 }
-                AppSurface(
+                MiuixSurface(
                     shape = RoundedCornerShape(50),
                     color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
                 ) {
                     MiuixText(
                         text = "正式版",
                         style = MiuixTheme.textStyles.body2,
-                        color = colors.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
