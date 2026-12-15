@@ -2931,7 +2931,7 @@ open class MainActivity : ComponentActivity() {
                 SettingsActionRow(
                     icon = { Icon(Icons.Filled.Update, null) },
                     title = if (checkingForUpdate) "正在检查…" else "检查更新",
-                    subtitle = "从 GitHub Release 检查最新版本",
+                    subtitle = "从 GitHub Releases 检查最新版本",
                     onClick = { checkForUpdate(manual = true) },
                 )
                 SettingsDivider()

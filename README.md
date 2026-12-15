@@ -1,6 +1,7 @@
 # 🐾 Credex
 
-![Latest Version](https://img.shields.io/github/v/release/NickWoluff/Credex?style=flat-square&color=brightgreen)
+[![Latest Version](https://img.shields.io/github/v/release/NickWoluff/Credex?style=flat-square&color=brightgreen)](https://github.com/NickWoluff/Credex/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/NickWoluff/Credex/total?style=flat-square&label=Downloads&color=blue)](https://github.com/NickWoluff/Credex/releases)
 ![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 
 
