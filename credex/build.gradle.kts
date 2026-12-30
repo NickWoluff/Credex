@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-val credexVersionName = "1.2.1"
+val credexVersionName = "1.2.2"
 
 plugins {
     alias(libs.plugins.android.application)
@@ -19,7 +19,7 @@ android {
         applicationId = "com.nickwoluff.credex"
         minSdk = 29
         targetSdk = 37
-        versionCode = 25
+        versionCode = 26
         versionName = credexVersionName
     }
     buildFeatures { compose = true; buildConfig = true }

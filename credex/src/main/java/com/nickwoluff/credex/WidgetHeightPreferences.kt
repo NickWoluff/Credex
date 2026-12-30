@@ -20,13 +20,21 @@ internal object WidgetHeightPreferences {
         preferences(context).getString(CUSTOM_HEIGHT_INPUT, "").orEmpty()
 
     fun preferredHeightDp(context: Context): Int =
-        customInput(context).toIntOrNull()?.takeIf(::isValidHeight)
-            ?: DEFAULT_HEIGHT_DP
+        heightFromInput(customInput(context))
+
+    /** Reads the mirrored height before the credential-protected storage is unlocked. */
+    fun bootPreferredHeightDp(context: Context): Int =
+        heightFromInput(devicePreferences(context).getString(CUSTOM_HEIGHT_INPUT, "").orEmpty())
 
     fun setCustomInput(context: Context, input: String) {
+        val storedValue = if (input.isBlank()) null else input.trim()
         preferences(context).edit {
-            if (input.isBlank()) remove(CUSTOM_HEIGHT_INPUT)
-            else putString(CUSTOM_HEIGHT_INPUT, input.trim())
+            if (storedValue == null) remove(CUSTOM_HEIGHT_INPUT)
+            else putString(CUSTOM_HEIGHT_INPUT, storedValue)
+        }
+        devicePreferences(context).edit {
+            if (storedValue == null) remove(CUSTOM_HEIGHT_INPUT)
+            else putString(CUSTOM_HEIGHT_INPUT, storedValue)
         }
     }
 
@@ -49,10 +57,26 @@ internal object WidgetHeightPreferences {
             }
             remove("custom_corner_radius_input")
         }
+        syncToDeviceProtected(context)
+    }
+
+    fun syncToDeviceProtected(context: Context) {
+        val storedValue = customInput(context).takeIf(String::isNotBlank)
+        devicePreferences(context).edit {
+            if (storedValue == null) remove(CUSTOM_HEIGHT_INPUT)
+            else putString(CUSTOM_HEIGHT_INPUT, storedValue)
+        }
     }
 
     private fun isValidHeight(value: Int): Boolean = value in MIN_HEIGHT_DP..MAX_HEIGHT_DP
 
+    private fun heightFromInput(input: String): Int =
+        input.trim().toIntOrNull()?.takeIf(::isValidHeight) ?: DEFAULT_HEIGHT_DP
+
     private fun preferences(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun devicePreferences(context: Context) =
+        context.createDeviceProtectedStorageContext()
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

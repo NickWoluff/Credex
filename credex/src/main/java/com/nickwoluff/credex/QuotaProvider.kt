@@ -132,9 +132,12 @@ internal fun rearDisplayPayload(
     selectedSourceId: String,
     balances: List<BalanceService>,
 ): RearDisplayPayload {
+    val displayedBalances = balances.map { service ->
+        service.copy(updatedAt = LastUpdatedTime.format(service.updatedAt))
+    }
     if (selectedSourceId == RearDisplayPreferences.CODEX_ID) {
         return RearDisplayPayload(
-            quota = quota,
+            quota = quota.copy(updatedAt = LastUpdatedTime.format(quota.updatedAt)),
             balances = emptyList(),
             sourceId = selectedSourceId,
             sourceKind = SOURCE_KIND_CODEX,
@@ -142,13 +145,13 @@ internal fun rearDisplayPayload(
             sourceHealth = quota.health.name.lowercase(),
         )
     }
-    val selected = balances.firstOrNull()
+    val selected = displayedBalances.firstOrNull()
     return RearDisplayPayload(
         quota = QuotaState(
             status = selected?.status.orEmpty(),
             updatedAt = selected?.updatedAt.orEmpty(),
         ),
-        balances = balances,
+        balances = displayedBalances,
         sourceId = selected?.id.orEmpty(),
         sourceKind = if (selected == null) SOURCE_KIND_NONE else SOURCE_KIND_BALANCE,
         sourceName = selected?.name.orEmpty(),

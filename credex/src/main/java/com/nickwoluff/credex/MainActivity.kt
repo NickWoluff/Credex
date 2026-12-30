@@ -23,6 +23,7 @@ import android.provider.Settings
 import android.widget.Toast
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -66,10 +67,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -128,6 +131,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -208,7 +212,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
@@ -234,7 +240,7 @@ import top.yukonga.miuix.kmp.basic.Surface as MiuixSurface
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.window.WindowDialog as MiuixWindowDialog
+import top.yukonga.miuix.kmp.overlay.OverlayDialog as MiuixOverlayDialog
 import top.yukonga.miuix.kmp.window.WindowBottomSheet as MiuixWindowBottomSheet
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
@@ -712,6 +718,10 @@ open class MainActivity : ComponentActivity() {
     /** Keep HyperOS' gesture handle over the app surface instead of reserving a solid nav bar. */
     private fun configureImmersiveNavigation() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // 输入法避让统一交给 Compose 的 imePadding，避免系统同时平移或缩放窗口。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
@@ -1681,9 +1691,11 @@ open class MainActivity : ComponentActivity() {
         dismissButton: @Composable (dismiss: () -> Unit) -> Unit = {},
         customActions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
         singleAction: Boolean = false,
+        keyboardAware: Boolean = false,
     ) {
         var dialogVisible by remember { mutableStateOf(true) }
         val dismissAnimated = { dialogVisible = false }
+        val bodyScrollState = rememberScrollState()
         if (uiStyle == UiStyle.MIUIX) {
             if (miuixMaterialStyle == MiuixMaterialStyle.SOFT_GLASS) {
                 GlassDialog(
@@ -1699,7 +1711,13 @@ open class MainActivity : ComponentActivity() {
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.weight(1f, fill = false)) { body() }
+                            Box(
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .then(if (keyboardAware) Modifier.verticalScroll(bodyScrollState) else Modifier),
+                            ) {
+                                body()
+                            }
                             if (customActions != null) {
                                 customActions(dismissAnimated)
                             } else if (singleAction) {
@@ -1718,7 +1736,7 @@ open class MainActivity : ComponentActivity() {
                 }
                 return
             }
-            MiuixWindowDialog(
+            MiuixOverlayDialog(
                 title = title,
                 summary = summary,
                 show = dialogVisible,
@@ -1734,8 +1752,14 @@ open class MainActivity : ComponentActivity() {
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         // 先为底部操作区保留完整高度；长内容在剩余区域内滚动，避免按钮被
-                        // WindowDialog 的最大高度压缩到只剩背景而没有文字。
-                        Box(Modifier.weight(1f, fill = false)) { body() }
+                        // 对话框的最大高度压缩到只剩背景而没有文字。
+                        Box(
+                            Modifier
+                                .weight(1f, fill = false)
+                                .then(if (keyboardAware) Modifier.verticalScroll(bodyScrollState) else Modifier),
+                        ) {
+                            body()
+                        }
                         if (customActions != null) {
                             customActions(dismissAnimated)
                         } else if (singleAction) {
@@ -1750,15 +1774,75 @@ open class MainActivity : ComponentActivity() {
                 }
             }
         } else {
-            AlertDialog(
-                onDismissRequest = onDismissRequest,
-                title = { Text(title) },
-                text = body,
-                confirmButton = {
-                    if (customActions != null) customActions(onDismissRequest) else confirmButton()
-                },
-                dismissButton = { if (customActions == null) dismissButton(onDismissRequest) },
-            )
+            if (keyboardAware) {
+                Dialog(
+                    onDismissRequest = onDismissRequest,
+                    properties = DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                    ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .imePadding()
+                            .navigationBarsPadding()
+                            .statusBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .widthIn(max = 320.dp)
+                                .fillMaxWidth(),
+                            shape = AlertDialogDefaults.shape,
+                            color = AlertDialogDefaults.containerColor,
+                            contentColor = AlertDialogDefaults.textContentColor,
+                            tonalElevation = AlertDialogDefaults.TonalElevation,
+                        ) {
+                            Column(Modifier.padding(24.dp)) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = AlertDialogDefaults.titleContentColor,
+                                    modifier = Modifier.padding(bottom = 16.dp),
+                                )
+                                Box(
+                                    Modifier
+                                        .weight(1f, fill = false)
+                                        .verticalScroll(bodyScrollState)
+                                        .padding(bottom = 24.dp),
+                                ) {
+                                    body()
+                                }
+                                if (customActions != null) {
+                                    customActions(onDismissRequest)
+                                } else if (singleAction) {
+                                    Box(Modifier.fillMaxWidth()) { confirmButton() }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(Modifier.weight(1f)) { dismissButton(onDismissRequest) }
+                                        Box(Modifier.weight(1f)) { confirmButton() }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                AlertDialog(
+                    onDismissRequest = onDismissRequest,
+                    title = { Text(title) },
+                    text = body,
+                    confirmButton = {
+                        if (customActions != null) customActions(onDismissRequest) else confirmButton()
+                    },
+                    dismissButton = { if (customActions == null) dismissButton(onDismissRequest) },
+                )
+            }
         }
     }
 
@@ -1929,9 +2013,9 @@ open class MainActivity : ComponentActivity() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when (state.health) {
-                            QuotaHealth.FRESH -> "最后更新 ${state.updatedAt}"
+                            QuotaHealth.FRESH -> "最后更新 ${LastUpdatedTime.format(state.updatedAt)}"
                             QuotaHealth.EMPTY -> "连接正常"
-                            QuotaHealth.CACHED -> "正在显示缓存 · ${state.updatedAt}"
+                            QuotaHealth.CACHED -> "正在显示缓存 · ${LastUpdatedTime.format(state.updatedAt)}"
                             QuotaHealth.AUTH_REQUIRED -> "授权已过期"
                             QuotaHealth.SIGNED_OUT -> "未连接"
                         },
@@ -2099,7 +2183,7 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
                     if (service.updatedAt != "--") {
-                        Text("最后更新 ${service.updatedAt}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("最后更新 ${LastUpdatedTime.format(service.updatedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (manage) {
@@ -2761,7 +2845,7 @@ open class MainActivity : ComponentActivity() {
     @Composable
     private fun WidgetUiSettingsScreen(modifier: Modifier = Modifier) {
         Column(
-            modifier.fillMaxSize().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.fillMaxSize().imePadding().appVerticalScroll().miuixScaffoldTopPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingsSection("界面") {
@@ -3655,6 +3739,7 @@ open class MainActivity : ComponentActivity() {
         StyleAlertDialog(
             title = if (editingBalanceServiceId == null) "添加服务" else "编辑服务",
             summary = "配置服务连接和认证方式。凭据仅保存在本机加密存储中。",
+            keyboardAware = true,
             onDismissRequest = {
                 if (balanceEditorBusy) return@StyleAlertDialog
                 if (isCustomEndpointEditor && balanceEditorPage == 1) {

@@ -174,6 +174,30 @@ open class QuotaAppWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        fun updatePlaceholder(
+            context: Context,
+            heightDp: Int = WidgetHeightPreferences.bootPreferredHeightDp(context),
+        ) {
+            val appContext = context.applicationContext
+            val manager = AppWidgetManager.getInstance(appContext)
+            manager.getAppWidgetIds(ComponentName(appContext, QuotaAppWidgetProvider::class.java)).forEach { id ->
+                val views = RemoteViews(appContext.packageName, R.layout.widget_quota_initial)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && heightDp > 0) {
+                    views.setViewLayoutHeight(
+                        R.id.widget_loading_surface,
+                        heightDp.toFloat(),
+                        TypedValue.COMPLEX_UNIT_DIP,
+                    )
+                    views.setViewLayoutHeight(
+                        R.id.widget_loading_text,
+                        heightDp.toFloat(),
+                        TypedValue.COMPLEX_UNIT_DIP,
+                    )
+                }
+                manager.updateAppWidget(id, views)
+            }
+        }
+
         internal fun updateOne(
             context: Context,
             manager: AppWidgetManager,
@@ -456,7 +480,7 @@ open class QuotaAppWidgetProvider : AppWidgetProvider() {
             val updatedAt = presentation.primaryBalance?.updatedAt
                 ?.takeUnless { it == "--" }
                 ?: state.updatedAt
-            val text = context.getString(R.string.widget_last_updated_at, updatedAt)
+            val text = context.getString(R.string.widget_last_updated_at, LastUpdatedTime.format(updatedAt))
             return if (refreshing) "${context.getString(R.string.widget_refreshing)} · $text" else text
         }
 

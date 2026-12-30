@@ -26,6 +26,35 @@ import javax.crypto.spec.GCMParameterSpec
 
 enum class QuotaHealth { SIGNED_OUT, FRESH, EMPTY, CACHED, AUTH_REQUIRED }
 
+internal object LastUpdatedTime {
+    private val legacyClock = Regex("""\d{1,2}:\d{2}""")
+    private val timeOnly = DateTimeFormatter.ofPattern("HH:mm")
+    private val monthDayTime = DateTimeFormatter.ofPattern("MM-dd HH:mm")
+    private val fullDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
+    fun timestamp(nowMillis: Long = System.currentTimeMillis()): String =
+        DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(nowMillis))
+
+    fun format(
+        raw: String,
+        nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val cleaned = raw.trim()
+        val updated = runCatching { Instant.parse(cleaned) }.getOrNull() ?: return when {
+            legacyClock.matches(cleaned) -> "未知日期 $cleaned"
+            else -> raw
+        }
+        val localUpdated = updated.atZone(zone)
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        return when {
+            localUpdated.toLocalDate() == today -> timeOnly.format(localUpdated)
+            localUpdated.year == today.year -> monthDayTime.format(localUpdated)
+            else -> fullDateTime.format(localUpdated)
+        }
+    }
+}
+
 data class QuotaState(
     val fiveHourRemaining: Int = -1, val fiveHourReset: String = "--",
     val fiveHourResetAtEpoch: Long = 0L,
@@ -213,6 +242,8 @@ internal class RefreshLease {
     private val monitor = Any()
     private var active = true
 
+    fun isActive(): Boolean = synchronized(monitor) { active }
+
     fun cancel() = synchronized(monitor) { active = false }
 
     fun <T : Any> runIfActive(block: () -> T): T? = synchronized(monitor) {
@@ -265,6 +296,7 @@ object QuotaRepository {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun current(context: Context) = QuotaState.from(prefs(context).getString(STATE, null))
+    internal fun lastAttemptAtMillis(context: Context): Long = prefs(context).getLong(LAST, 0L)
     internal fun sessionEpoch(context: Context) = prefs(context).getLong(SESSION_EPOCH, 0L)
     fun signedIn(context: Context) = SecretBox.open(prefs(context).getString(TOKEN, "").orEmpty()).isNotBlank()
     fun backgroundEnabled(context: Context) = prefs(context).getBoolean(BACKGROUND, true)
@@ -432,7 +464,7 @@ object QuotaRepository {
     } else {
         "--"
     }
-    private fun clock() = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.now())
+    private fun clock() = LastUpdatedTime.timestamp()
     private fun notifyRearSurfaces(context: Context) {
         QuotaDisplayContract.notifyAll(context)
     }

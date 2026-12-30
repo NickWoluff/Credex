@@ -18,7 +18,6 @@ import java.security.spec.MGF1ParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.Executors
 import javax.crypto.Cipher
@@ -459,10 +458,12 @@ object StandardBalanceRepository {
     private const val MAX_PARALLEL_REFRESHES = 8
     private val lock = Any()
     private val refreshExecutor = Executors.newFixedThreadPool(MAX_PARALLEL_REFRESHES)
-    private val clockFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 
     fun list(context: Context): List<BalanceService> = stored(context, decryptSecrets = false)
         .map { it.public() }
+
+    internal fun lastAttemptAtMillis(context: Context): Map<String, Long> =
+        stored(context, decryptSecrets = false).associate { it.id to it.lastAttemptAtMillis }
 
     fun forRearDisplay(context: Context, limit: Int): List<BalanceService> {
         val services = list(context)
@@ -2215,7 +2216,7 @@ object StandardBalanceRepository {
         }
     }
 
-    private fun clock() = clockFormatter.format(Instant.now())
+    private fun clock() = LastUpdatedTime.timestamp()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
